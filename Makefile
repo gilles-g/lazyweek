@@ -1,0 +1,43 @@
+SHELL := /bin/bash
+.SHELLFLAGS := -eu -o pipefail -c
+.DEFAULT_GOAL := help
+
+CARGO := cargo
+
+.PHONY: help run test test-filter snapshots lint fmt build install smoke clean
+
+help: ## Show this help
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
+		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
+
+run: ## Run lazyweek: ARGS="--weeks 26"
+	$(CARGO) run -- $(ARGS)
+
+test: ## Run every test
+	INSTA_UPDATE=no $(CARGO) test
+
+test-filter: ## Run the tests matching FILTER=…
+	INSTA_UPDATE=no $(CARGO) test $(FILTER)
+
+snapshots: ## Accept the new screen snapshots, to review in the diff
+	INSTA_UPDATE=always $(CARGO) test
+
+lint: ## Check the formatting and run clippy
+	$(CARGO) fmt --check
+	$(CARGO) clippy --all-targets -- -D warnings
+
+fmt: ## Format the code
+	$(CARGO) fmt
+
+build: ## Build the optimized binary
+	$(CARGO) build --release
+
+install: ## Install lazyweek in ~/.cargo/bin
+	$(CARGO) install --path . --locked
+
+smoke: ## Drive the binary in tmux on a throwaway workspace
+	$(CARGO) build -q
+	bash scripts/smoke.sh
+
+clean: ## Remove the build artifacts
+	$(CARGO) clean

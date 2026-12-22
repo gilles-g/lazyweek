@@ -1,0 +1,19 @@
+---
+source: tests/screen.rs
+expression: "screen(&mut app, 60, 15).backend()"
+---
+" lazyweek · jane@example.com · /home/jane/workspa…  4 weeks "
+"┌ Grid ────────────────────────────────────────────────────┐"
+"│ No activity in this period.                              │"
+"└──────────────────────────────────────────────────────────┘"
+"┌ W31 · Mon 27 Jul → Sun 02 Aug · 0 commits · 0 repos ─────┐"
+"│   Mon 27 Jul  no commits                                 │"
+"│   Tue 28 Jul  no commits                                 │"
+"│   Wed 29 Jul  no commits                                 │"
+"│   Thu 30 Jul  no commits                                 │"
+"│ ● Fri 31 Jul  no commits                                 │"
+"│   Sat 01 Aug  no commits                                 │"
+"│   Sun 02 Aug  no commits                                 │"
+"│                                                          │"
+"└──────────────────────────────────────────────────────────┘"
+" ← newer  → older  ↑↓ repo  Enter open  +/- range …  ? help "

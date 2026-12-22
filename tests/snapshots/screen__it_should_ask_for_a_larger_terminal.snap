@@ -1,0 +1,9 @@
+---
+source: tests/screen.rs
+expression: "screen(&mut app, 40, 5).backend()"
+---
+"Enlarge the terminal: at least 60 × 15. "
+"                                        "
+"                                        "
+"                                        "
+"                                        "
