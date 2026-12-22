@@ -5,7 +5,7 @@ use common::{
 };
 use lazyweek::app::{App, Card, Panel};
 use lazyweek::command::Command;
-use lazyweek::domain::Periode;
+use lazyweek::domain::{Depot, Periode};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 fn card(date: &str, depot: &str) -> Card {
@@ -183,23 +183,95 @@ fn it_should_follow_the_calendar_when_left_open_over_a_weekend() {
     );
 }
 
-#[test]
-fn it_should_enter_the_detail_on_the_selected_depot() {
-    let mut app = app_reading(&reference_commits(), 4);
-    press(&mut app, &[Command::Down, Command::Open, Command::Open]);
+fn commit_count_of_the_opened_week(app: &App) -> usize {
+    app.opened_week().expect("semaine lue").commit_count()
+}
 
-    assert_eq!(Panel::Detail, app.panel());
-    assert!(app.is_unfolded(&card("2026-07-28", "vitrine")));
+fn selected_depot(app: &App) -> Option<&str> {
+    app.selected_depot().map(Depot::name)
 }
 
 #[test]
-fn it_should_fold_the_commits_back() {
+fn it_should_only_show_the_selected_depot() {
+    let mut app = app_reading(&reference_commits(), 4);
+    assert_eq!(None, selected_depot(&app));
+    assert_eq!(4, commit_count_of_the_opened_week(&app));
+
+    press(&mut app, &[Command::Down]);
+    assert_eq!(Some("boutique"), selected_depot(&app));
+    assert_eq!(3, commit_count_of_the_opened_week(&app));
+
+    press(&mut app, &[Command::Down; 5]);
+    assert_eq!(Some("vitrine"), selected_depot(&app));
+    assert_eq!(1, commit_count_of_the_opened_week(&app));
+
+    press(&mut app, &[Command::Up; 5]);
+    assert_eq!(None, selected_depot(&app));
+    assert_eq!(4, commit_count_of_the_opened_week(&app));
+}
+
+#[test]
+fn it_should_not_open_another_depot_when_the_selected_one_is_idle() {
+    let mut app = app_reading(&reference_commits(), 4);
+    press(
+        &mut app,
+        &[
+            Command::Down,
+            Command::Down,
+            Command::OlderWeek,
+            Command::Open,
+            Command::Open,
+        ],
+    );
+
+    assert_eq!(0, commit_count_of_the_opened_week(&app));
+    assert!(!app.is_unfolded(&card("2026-07-22", "boutique")));
+}
+
+#[test]
+fn it_should_come_back_to_the_grid_then_to_all_depots() {
+    let mut app = app_reading(&reference_commits(), 4);
+    press(&mut app, &[Command::Down, Command::Open, Command::Back]);
+
+    assert_eq!(Panel::Grid, app.panel());
+    assert_eq!(Some("boutique"), selected_depot(&app));
+
+    press(&mut app, &[Command::Back]);
+    assert_eq!(None, selected_depot(&app));
+}
+
+#[test]
+fn it_should_keep_the_selected_depot_when_a_refresh_moves_its_row() {
+    let mut commits = reference_commits();
+    let mut app = app_reading(&commits, 4);
+    press(&mut app, &[Command::Down, Command::Down, Command::Refresh]);
+
+    commits.extend(vec![commit("vitrine", "2026-07-31 11:00", "fix"); 9]);
+    answer(&mut app, &commits);
+
+    assert_eq!(Some("vitrine"), selected_depot(&app));
+    assert_eq!(10, commit_count_of_the_opened_week(&app));
+}
+
+#[test]
+fn it_should_show_all_depots_when_the_selected_one_leaves_the_grid() {
+    let mut app = app_reading(&reference_commits(), 4);
+    press(&mut app, &[Command::Down, Command::Down, Command::Refresh]);
+    answer(&mut app, &[commit("boutique", "2026-07-31 10:00", "fix")]);
+
+    assert_eq!(None, selected_depot(&app));
+    assert_eq!(1, commit_count_of_the_opened_week(&app));
+}
+
+#[test]
+fn it_should_unfold_then_fold_the_commits_back() {
     let mut app = app_reading(&reference_commits(), 4);
     press(&mut app, &[Command::Open, Command::Open]);
-    assert!(app.is_unfolded(&card("2026-07-29", "boutique")));
+    assert_eq!(Panel::Detail, app.panel());
+    assert!(app.is_unfolded(&card("2026-07-28", "vitrine")));
 
     press(&mut app, &[Command::Open]);
-    assert!(!app.is_unfolded(&card("2026-07-29", "boutique")));
+    assert!(!app.is_unfolded(&card("2026-07-28", "vitrine")));
 }
 
 #[test]

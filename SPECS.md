@@ -77,7 +77,7 @@ Les règles des sections 2 et 3 sont celles de l'original, sauf R23 et les libel
 | `3n ≤ 2max` | moyen |
 | sinon | fort |
 
-- **R18** — Dernière ligne : le total par semaine. Un zéro ne s'écrit pas, ni dans une case ni dans un total.
+- **R18** — Le total par semaine occupe une ligne : la première à l'écran (`All repos`, voir I11), la dernière en sortie texte (`Total`). Un zéro ne s'écrit pas, ni dans une case ni dans un total.
 - **R19** — Profondeurs proposées : 4, 8, 12, 26, 52 semaines. Maximum 52.
 - **R20** — On ne va pas au-delà de la semaine courante. On peut remonter plus loin que la dernière colonne de la grille.
 
@@ -139,10 +139,10 @@ Grille en haut (la moitié de la hauteur au plus), détail dessous ; chaque pann
 ```
  lazyweek · jane@example.com · /home/jane/workspace                     4 weeks 
 ┌ Grid ────────────────────────────────────────────────────────────────────────┐
-│            W31 W30 W29 W28                                                   │
-│ boutique     3   1                                                           │
-│ vitrine      1                                                               │
-│ Total        4   1                                                           │
+│             W31 W30 W29 W28                                                  │
+│ All repos     4   1                                                          │
+│ boutique      3   1                                                          │
+│ vitrine       1                                                              │
 └──────────────────────────────────────────────────────────────────────────────┘
 ┌ W31 · Mon 27 Jul → Sun 02 Aug · 4 commits · 2 repos ─────────────────────────┐
 │   Mon 27 Jul  no commits                                                     │
@@ -153,12 +153,12 @@ Grille en haut (la moitié de la hauteur au plus), détail dessous ; chaque pann
 │     ▸ boutique  1                                                            │
 │         Fix                                                      Other     1 │
 │   Thu 30 Jul  1                                                              │
-│     ▸ boutique  1                                                            │
-│         SHOP-1715 Recherche doublon prospect                   Feature     1 │
-│ ● Fri 31 Jul  1                                                              │
 │     ▾ boutique  1                                                            │
 │         SHOP-1715 Recherche doublon prospect                   Feature     1 │
-│           0123456  10:00  feat(panier): recherche doublon prospect - SHOP-17…│
+│           0123456  09:00  feat(panier): recherche doublon prospect - SHOP-17…│
+│ ● Fri 31 Jul  1                                                              │
+│     ▸ boutique  1                                                            │
+│         SHOP-1715 Recherche doublon prospect                   Feature     1 │
 │   Sat 01 Aug  no commits                                                     │
 │   Sun 02 Aug  no commits                                                     │
 └──────────────────────────────────────────────────────────────────────────────┘
@@ -171,18 +171,20 @@ Grille en haut (la moitié de la hauteur au plus), détail dessous ; chaque pann
 - **I4** — Le jour courant porte `●` et une couleur. Une journée vide tient sur une ligne.
 - **I5** — Singulier pour 1 seulement : `1 commit`, `2 commits`, `0 repos`.
 - **I6** — Les commits sont repliés par défaut.
-- **I7** — Couleurs prises dans la palette du terminal. Avec `NO_COLOR`, les paliers restent distincts par les attributs (atténué, normal, gras, inversé).
+- **I7** — Couleurs prises dans la palette du terminal : bleu, bleu inversé, magenta inversé. Un palier n'impose jamais texte et fond ensemble : blanc sur bleu est illisible avec les thèmes pastel. Avec `NO_COLOR`, les paliers restent distincts par les attributs (atténué, normal, gras, inversé).
+
+- **I11** — La ligne choisie dans la grille filtre le détail aussitôt, d'une semaine à l'autre : `All repos`, choisie au départ et toujours visible, montre tout ; un dépôt ne montre que lui, et son nom remplace le nombre de dépôts dans le titre. Le choix suit le dépôt, pas sa ligne, quand une relecture réordonne la grille ; si le dépôt en disparaît, tout est montré.
 
 ### Touches
 
 | Touche | Effet |
 |---|---|
 | `←` `→` ou `h` `l` | semaine plus récente / plus ancienne, comme à l'écran, dans les deux panneaux |
-| `↑` `↓` ou `k` `j` | ligne de la grille, ou dépôt du détail |
+| `↑` `↓` ou `k` `j` | grille : dépôt montré dans le détail (I11) ; détail : dépôt d'une journée |
 | `PgUp` `PgDn` | défiler le détail |
 | `Tab` | changer de panneau |
-| `Enter` | grille : passer au détail, sur le dépôt sélectionné ; détail : déplier ou replier les commits |
-| `Esc` | revenir à la grille, fermer l'aide |
+| `Enter` | grille : passer au détail ; détail : déplier ou replier les commits |
+| `Esc` | revenir à la grille, puis à tous les dépôts ; fermer l'aide |
 | `t` | revenir à la semaine courante |
 | `+` `-` | profondeur suivante / précédente |
 | `r` | actualiser |
@@ -282,6 +284,7 @@ Le projet est autonome : `src/domain/` et `src/git/` sont une copie allégée du
 | Après `r`, un nouveau commit change la case, le total et le détail | E6 |
 | Rendu de l'écran de la section 5, en instantané `TestBackend` + `insta` | I1 à I6 |
 | `←` sur la semaine courante ne fait rien ; `→` après la dernière colonne ouvre une semaine plus ancienne | R20 |
+| `↓` ne montre que le dépôt choisi ; il le reste après une relecture qui réordonne la grille | I11 |
 | Sortie redirigée : grille et détail en texte, aucune séquence d'échappement | section 5 |
 | Une lecture périmée qui arrive en dernier est ignorée | I8 |
 | Un sujet contenant une séquence d'échappement s'affiche sans elle | I10 |
@@ -301,5 +304,6 @@ Prises le 22 décembre 2026.
 | Langue | interface, messages, README et `make help` en anglais ; code métier et specs en français | l'outil est destiné à être partagé, comme `lazylog` |
 | Domaine | copié ici, aucune dépendance envers `planning-native` | le TUI se clone, se compile et se distribue seul ; en contrepartie, une correction du domaine se reporte à la main dans l'autre projet |
 | Sens des semaines | la plus récente à gauche, comme l'original | la semaine courante se lit en premier ; les flèches suivent l'écran, donc `→` remonte le temps |
+| Sélection dans la grille | filtre le détail en direct | déplacer une surbrillance sans effet ne servait à rien ; on suit maintenant un dépôt semaine après semaine |
 | `depot_limit` | n'existe pas ici | la grille défile : la limite ne ferait que masquer des commits |
 | Sortie texte | oui, quand la sortie n'est pas un terminal | se relit, se compare et se teste sans terminal |

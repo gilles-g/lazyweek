@@ -47,6 +47,14 @@ fn it_should_show_the_grid_above_the_opened_week() {
 }
 
 #[test]
+fn it_should_only_detail_the_selected_depot() {
+    let mut app = app_reading(&reference_commits(), 4);
+    press(&mut app, &[Command::Down, Command::Open]);
+
+    assert_snapshot!(screen(&mut app, 80, 26).backend());
+}
+
+#[test]
 fn it_should_say_that_the_first_reading_is_under_way() {
     let mut app = App::new(friday(), 4, week("2026-W31"));
 
@@ -102,7 +110,7 @@ fn it_should_keep_the_current_week_next_to_the_depot_names() {
         terminal
             .backend()
             .to_string()
-            .contains("│            W31 W30 W29")
+            .contains("│             W31 W30 W29")
     );
 }
 
@@ -151,9 +159,9 @@ fn it_should_only_mark_the_opened_week_in_the_header() {
     let terminal = screen(&mut app, 80, 26);
     let buffer = terminal.backend().buffer();
 
-    assert!(!modifiers_at(buffer, 13, 2).contains(Modifier::REVERSED));
-    assert!(modifiers_at(buffer, 17, 2).contains(Modifier::REVERSED));
-    assert!(!modifiers_at(buffer, 19, 3).contains(Modifier::REVERSED));
+    assert!(!modifiers_at(buffer, 14, 2).contains(Modifier::REVERSED));
+    assert!(modifiers_at(buffer, 18, 2).contains(Modifier::REVERSED));
+    assert!(!modifiers_at(buffer, 20, 4).contains(Modifier::REVERSED));
 }
 
 #[test]
@@ -162,6 +170,6 @@ fn it_should_tell_levels_apart_without_colors() {
     let terminal = draw(&mut app, 80, 26, Palette::Monochrome);
     let buffer = terminal.backend().buffer();
 
-    assert_eq!(Modifier::REVERSED, modifiers_at(buffer, 15, 3));
-    assert_eq!(Modifier::DIM, modifiers_at(buffer, 15, 4));
+    assert_eq!(Modifier::REVERSED, modifiers_at(buffer, 16, 4));
+    assert_eq!(Modifier::DIM, modifiers_at(buffer, 16, 5));
 }

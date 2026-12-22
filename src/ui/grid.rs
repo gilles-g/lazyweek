@@ -1,15 +1,18 @@
 use crate::domain::{ActiviteDuContributeur, Depot, GrilleDActivite, SemaineIso};
 use ratatui::Frame;
 use ratatui::layout::Rect;
+use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Paragraph};
 
 use super::{Palette, READING};
 use crate::app::{App, Panel};
 use crate::labels::{
-    CELL_WIDTH, NO_ACTIVITY, TOTAL, blank_when_zero, cells, counted, cut_left, padded, printable,
+    CELL_WIDTH, NO_ACTIVITY, blank_when_zero, cells, counted, cut_left, padded, printable,
     width_of, width_of_row_names,
 };
+
+const ALL_DEPOTS: &str = "All repos";
 
 const NAME_MARGIN: usize = 3;
 
@@ -17,7 +20,7 @@ const MIN_NAME_WIDTH: usize = 20;
 
 const BORDERS: u16 = 2;
 
-const HEADER_AND_TOTAL: usize = 2;
+const HEADER_AND_ALL_DEPOTS: usize = 2;
 
 pub fn wanted_height(app: &App) -> u16 {
     let depot_count = app
@@ -26,7 +29,7 @@ pub fn wanted_height(app: &App) -> u16 {
     let line_count = if depot_count == 0 {
         1
     } else {
-        depot_count + HEADER_AND_TOTAL
+        depot_count + HEADER_AND_ALL_DEPOTS
     };
 
     u16::try_from(line_count)
@@ -67,7 +70,7 @@ pub fn render(frame: &mut Frame, app: &App, palette: Palette, area: Rect) {
 struct Table<'a> {
     grid: &'a GrilleDActivite,
     opened: SemaineIso,
-    selected_row: usize,
+    selected_row: Option<usize>,
     name_width: usize,
     rows: std::ops::Range<usize>,
     weeks: Vec<SemaineIso>,
@@ -75,12 +78,14 @@ struct Table<'a> {
 
 impl<'a> Table<'a> {
     fn fitting(grid: &'a GrilleDActivite, app: &App, width: usize, height: usize) -> Self {
-        let depot_count = grid.depots().len();
-        let selected_row = app.selected_row().min(depot_count - 1);
+        let selected_row = grid
+            .depots()
+            .iter()
+            .position(|depot| Some(depot) == app.selected_depot());
         let rows = window(
-            selected_row,
-            height.saturating_sub(HEADER_AND_TOTAL),
-            depot_count,
+            selected_row.unwrap_or_default(),
+            height.saturating_sub(HEADER_AND_ALL_DEPOTS),
+            grid.depots().len(),
         );
 
         let weeks: Vec<SemaineIso> = grid.weeks().iter().copied().collect();
@@ -108,25 +113,29 @@ impl<'a> Table<'a> {
     fn name_width(grid: &GrilleDActivite, width: usize, week_count: usize) -> usize {
         let room = width.saturating_sub(week_count * CELL_WIDTH + NAME_MARGIN);
 
-        width_of_row_names(grid).min(room.max(MIN_NAME_WIDTH))
+        width_of_row_names(grid, ALL_DEPOTS).min(room.max(MIN_NAME_WIDTH))
     }
 
     fn lines(&self, is_focused: bool, palette: Palette) -> Vec<Line<'static>> {
-        let mut lines = vec![self.header(palette)];
+        let style_of = |row: Option<usize>| match (row == self.selected_row, is_focused) {
+            (true, true) => palette.selection(),
+            (true, false) => palette.accent(),
+            (false, _) => Style::new(),
+        };
+        let mut lines = vec![
+            self.header(palette),
+            self.all_depots_line(style_of(None), palette),
+        ];
 
         for row in self.rows.clone() {
-            let is_selected = is_focused && row == self.selected_row;
-
-            lines.push(self.depot_line(&self.grid.depots()[row], is_selected, palette));
+            lines.push(self.depot_line(&self.grid.depots()[row], style_of(Some(row)), palette));
         }
-
-        lines.push(self.total(palette));
 
         lines
     }
 
     fn header(&self, palette: Palette) -> Line<'static> {
-        let mut spans = vec![Span::raw(self.title(""))];
+        let mut spans = self.title("", Style::new());
 
         for week in &self.weeks {
             let style = if *week == self.opened {
@@ -142,18 +151,9 @@ impl<'a> Table<'a> {
         Line::from(spans)
     }
 
-    fn depot_line(&self, depot: &Depot, is_selected: bool, palette: Palette) -> Line<'static> {
+    fn depot_line(&self, depot: &Depot, style: Style, palette: Palette) -> Line<'static> {
         let name = cut_left(&printable(depot.name()), self.name_width);
-        let mut spans = vec![Span::raw(" ")];
-
-        spans.push(if is_selected {
-            Span::styled(name.clone(), palette.selection())
-        } else {
-            Span::raw(name.clone())
-        });
-        spans.push(Span::raw(
-            " ".repeat(self.name_width + NAME_MARGIN - 1 - width_of(&name)),
-        ));
+        let mut spans = self.title(&name, style);
 
         for week in &self.weeks {
             let intensity = self.grid.intensity(depot, *week);
@@ -169,20 +169,25 @@ impl<'a> Table<'a> {
         Line::from(spans)
     }
 
-    fn total(&self, palette: Palette) -> Line<'static> {
+    fn all_depots_line(&self, style: Style, palette: Palette) -> Line<'static> {
         let totals = self
             .weeks
             .iter()
             .map(|week| blank_when_zero(self.grid.week_total(*week)));
+        let mut spans = self.title(ALL_DEPOTS, style);
+        spans.push(Span::raw(cells(totals)));
 
-        Line::styled(
-            format!("{}{}", self.title(TOTAL), cells(totals)),
-            palette.accent(),
-        )
+        Line::from(spans).style(palette.accent())
     }
 
-    fn title(&self, name: &str) -> String {
-        format!(" {}", padded(name, self.name_width + NAME_MARGIN - 1))
+    fn title(&self, name: &str, style: Style) -> Vec<Span<'static>> {
+        let margin = padded("", self.name_width + NAME_MARGIN - 1 - width_of(name));
+
+        vec![
+            Span::raw(" "),
+            Span::styled(name.to_owned(), style),
+            Span::raw(margin),
+        ]
     }
 
     fn hidden_depots_label(&self) -> String {

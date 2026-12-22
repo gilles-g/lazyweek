@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use crate::domain::{ActiviteDuContributeur, Periode, SemaineDActivite, SemaineIso};
+use crate::domain::{ActiviteDuContributeur, Depot, Periode, SemaineDActivite, SemaineIso};
 use chrono::NaiveDate;
 
 use crate::command::Command;
@@ -42,7 +42,7 @@ pub struct App {
     opened: SemaineIso,
     readings: Readings,
     panel: Panel,
-    selected_row: usize,
+    selected_depot: Option<Depot>,
     detail: DetailCursor,
     unfolded: HashSet<Card>,
     is_help_open: bool,
@@ -57,7 +57,7 @@ impl App {
             opened,
             readings: Readings::starting_with(Self::wanted(today, depth, opened)),
             panel: Panel::Grid,
-            selected_row: 0,
+            selected_depot: None,
             detail: DetailCursor::default(),
             unfolded: HashSet::new(),
             is_help_open: false,
@@ -102,16 +102,23 @@ impl App {
         self.readings.grid()
     }
 
-    pub fn opened_week(&self) -> Option<&SemaineDActivite> {
-        self.readings.week(self.opened)
+    pub fn opened_week(&self) -> Option<SemaineDActivite> {
+        let week = self.readings.week(self.opened)?;
+
+        Some(match self.selected_depot() {
+            Some(depot) => week.restricted_to(depot),
+            None => week.clone(),
+        })
     }
 
     pub fn panel(&self) -> Panel {
         self.panel
     }
 
-    pub fn selected_row(&self) -> usize {
-        self.selected_row
+    pub fn selected_depot(&self) -> Option<&Depot> {
+        self.selected_depot
+            .as_ref()
+            .filter(|depot| self.depots().contains(depot))
     }
 
     pub fn detail(&self) -> &DetailCursor {
@@ -168,10 +175,13 @@ impl App {
                 };
             }
             Command::Open => match self.panel {
-                Panel::Grid => self.enter_the_selected_depot(),
+                Panel::Grid => self.panel = Panel::Detail,
                 Panel::Detail => self.toggle_the_selected_card(),
             },
-            Command::Back => self.panel = Panel::Grid,
+            Command::Back => match self.panel {
+                Panel::Grid => self.select(None),
+                Panel::Detail => self.panel = Panel::Grid,
+            },
             Command::Deeper => {
                 if let Some(deeper) = DEPTHS.into_iter().find(|depth| *depth > self.depth) {
                     self.depth = deeper;
@@ -195,9 +205,23 @@ impl App {
         }
     }
 
+    fn select(&mut self, depot: Option<Depot>) {
+        if depot != self.selected_depot {
+            self.selected_depot = depot;
+            self.detail = DetailCursor::default();
+        }
+    }
+
     fn move_up(&mut self) {
         match self.panel {
-            Panel::Grid => self.selected_row = self.selected_row.saturating_sub(1),
+            Panel::Grid => {
+                let above = self
+                    .selected_rank()
+                    .and_then(|rank| rank.checked_sub(1))
+                    .and_then(|rank| self.depots().into_iter().nth(rank));
+
+                self.select(above);
+            }
             Panel::Detail => self.detail.select_previous(),
         }
     }
@@ -205,23 +229,20 @@ impl App {
     fn move_down(&mut self) {
         match self.panel {
             Panel::Grid => {
-                let last_row = self.row_names().len().saturating_sub(1);
+                let below = self.selected_rank().map_or(0, |rank| rank + 1);
 
-                self.selected_row = (self.selected_row + 1).min(last_row);
+                if let Some(depot) = self.depots().into_iter().nth(below) {
+                    self.select(Some(depot));
+                }
             }
             Panel::Detail => self.detail.select_next(self.cards().len()),
         }
     }
 
-    fn enter_the_selected_depot(&mut self) {
-        let selected = self.row_names().into_iter().nth(self.selected_row);
-        let first_card = self
-            .cards()
-            .iter()
-            .position(|card| Some(&card.depot) == selected.as_ref());
+    fn selected_rank(&self) -> Option<usize> {
+        let selected = self.selected_depot()?;
 
-        self.detail.select(first_card.unwrap_or_default());
-        self.panel = Panel::Detail;
+        self.depots().iter().position(|depot| depot == selected)
     }
 
     fn toggle_the_selected_card(&mut self) {
@@ -236,16 +257,16 @@ impl App {
         }
     }
 
-    fn row_names(&self) -> Vec<String> {
+    fn depots(&self) -> Vec<Depot> {
         self.activite()
-            .into_iter()
-            .flat_map(|activite| activite.grid().depots().to_vec())
-            .map(|depot| depot.name().to_owned())
-            .collect()
+            .map(|activite| activite.grid().depots().to_vec())
+            .unwrap_or_default()
     }
 
     fn cards(&self) -> Vec<Card> {
-        self.opened_week().map(Card::all_of).unwrap_or_default()
+        self.opened_week()
+            .map(|week| Card::all_of(&week))
+            .unwrap_or_default()
     }
 
     fn wanted(today: NaiveDate, depth: usize, opened: SemaineIso) -> Wanted {

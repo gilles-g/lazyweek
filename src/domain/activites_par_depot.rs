@@ -2,7 +2,7 @@ use std::cmp::Reverse;
 
 use indexmap::IndexMap;
 
-use super::{ActiviteDuDepot, Commit};
+use super::{ActiviteDuDepot, Commit, Depot};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ActivitesParDepot {
@@ -32,6 +32,18 @@ impl ActivitesParDepot {
         activities.sort_by_key(|activity| Reverse(activity.commit_count()));
 
         Self { activities }
+    }
+
+    #[must_use]
+    pub fn restricted_to(&self, depot: &Depot) -> Self {
+        Self {
+            activities: self
+                .activities
+                .iter()
+                .filter(|activity| activity.depot() == depot)
+                .cloned()
+                .collect(),
+        }
     }
 
     pub fn activities(&self) -> &[ActiviteDuDepot] {

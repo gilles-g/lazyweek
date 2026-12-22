@@ -10,8 +10,10 @@ use super::{Palette, READING};
 use crate::app::{App, Card, Panel};
 use crate::labels::{
     DAY_LABEL_WIDTH, NO_COMMITS, cut_right, line_of_commit, padded, printable, title_of,
-    title_of_chantier, width_of,
+    title_of_chantier, title_of_depot, width_of,
 };
+
+const TITLE_PADDING: usize = 2;
 
 const CHANTIER_INDENT: usize = 9;
 
@@ -29,8 +31,13 @@ pub fn render(frame: &mut Frame, app: &mut App, palette: Palette, area: Rect) {
         return;
     };
 
-    let block = block.title(format!(" {} ", title_of(week)));
-    let mut contents = Contents::of(week, app, palette, inner.width.into());
+    let title_width = usize::from(inner.width).saturating_sub(TITLE_PADDING);
+    let title = app.selected_depot().map_or_else(
+        || title_of(&week),
+        |depot| title_of_depot(&week, depot, title_width),
+    );
+    let block = block.title(format!(" {title} "));
+    let mut contents = Contents::of(&week, app, palette, inner.width.into());
 
     app.detail_mut()
         .fit(&contents.cards, contents.lines.len(), inner.height.into());

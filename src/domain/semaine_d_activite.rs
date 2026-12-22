@@ -1,4 +1,4 @@
-use super::{ActiviteDuDepot, ActivitesParDepot, Commit, JourneeDActivite, SemaineIso};
+use super::{ActiviteDuDepot, ActivitesParDepot, Commit, Depot, JourneeDActivite, SemaineIso};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SemaineDActivite {
@@ -11,6 +11,14 @@ impl SemaineDActivite {
         Self {
             week,
             activities: ActivitesParDepot::group(commits),
+        }
+    }
+
+    #[must_use]
+    pub fn restricted_to(&self, depot: &Depot) -> Self {
+        Self {
+            week: self.week,
+            activities: self.activities.restricted_to(depot),
         }
     }
 

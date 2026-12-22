@@ -5,11 +5,13 @@ use crate::domain::{
 };
 
 use crate::labels::{
-    DAY_LABEL_WIDTH, NO_ACTIVITY, NO_COMMITS, TOTAL, blank_when_zero, cells, line_of_commit,
-    padded, printable, title_of, title_of_chantier, width_of_row_names,
+    DAY_LABEL_WIDTH, NO_ACTIVITY, NO_COMMITS, blank_when_zero, cells, line_of_commit, padded,
+    printable, title_of, title_of_chantier, width_of_row_names,
 };
 
 const NAME_MARGIN: usize = 2;
+
+const TOTAL: &str = "Total";
 
 pub fn write(
     output: &mut impl Write,
@@ -31,7 +33,7 @@ fn write_grid(output: &mut impl Write, grid: &GrilleDActivite) -> io::Result<()>
         return writeln!(output, "{NO_ACTIVITY}");
     }
 
-    let width = width_of_row_names(grid) + NAME_MARGIN;
+    let width = width_of_row_names(grid, TOTAL) + NAME_MARGIN;
     let labels = grid.weeks().iter().map(SemaineIso::short_label);
     write_row(output, &padded("", width), labels)?;
 

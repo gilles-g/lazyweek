@@ -1,11 +1,9 @@
-use crate::domain::{Chantier, Commit, GrilleDActivite, SemaineDActivite};
+use crate::domain::{Chantier, Commit, Depot, GrilleDActivite, SemaineDActivite};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 pub const CELL_WIDTH: usize = 4;
 
 pub const DAY_LABEL_WIDTH: usize = 10;
-
-pub const TOTAL: &str = "Total";
 
 pub const NO_ACTIVITY: &str = "No activity in this period.";
 
@@ -34,20 +32,29 @@ pub fn cells(contents: impl Iterator<Item = String>) -> String {
         .concat()
 }
 
-pub fn width_of_row_names(grid: &GrilleDActivite) -> usize {
+pub fn width_of_row_names(grid: &GrilleDActivite, total: &str) -> usize {
     grid.depots()
         .iter()
         .map(|depot| printable(depot.name()).width())
-        .fold(TOTAL.width(), usize::max)
+        .fold(total.width(), usize::max)
 }
 
 pub fn title_of(week: &SemaineDActivite) -> String {
+    titled(week, &counted(week.touched_depot_count(), "repo"))
+}
+
+pub fn title_of_depot(week: &SemaineDActivite, depot: &Depot, width: usize) -> String {
+    let room = width.saturating_sub(titled(week, "").width());
+
+    titled(week, &cut_left(&printable(depot.name()), room))
+}
+
+fn titled(week: &SemaineDActivite, scope: &str) -> String {
     format!(
-        "{} · {} · {} · {}",
+        "{} · {} · {} · {scope}",
         week.week().short_label(),
         week.week().label(),
         counted(week.commit_count(), "commit"),
-        counted(week.touched_depot_count(), "repo"),
     )
 }
 
