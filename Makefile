@@ -3,8 +3,9 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
 CARGO := cargo
+TARGET ?= x86_64-unknown-linux-musl
 
-.PHONY: help run test test-filter snapshots lint fmt build install smoke demo demo-record clean
+.PHONY: help run test test-filter snapshots lint fmt build package install smoke demo demo-record clean
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -31,6 +32,11 @@ fmt: ## Format the code
 
 build: ## Build the optimized binary
 	$(CARGO) build --release
+
+package: ## Archive a release binary in target/dist: TARGET=aarch64-apple-darwin
+	$(CARGO) build --release --locked --target $(TARGET)
+	mkdir -p target/dist
+	tar -czf target/dist/lazyweek-$(TARGET).tar.gz -C target/$(TARGET)/release lazyweek
 
 install: ## Install lazyweek in ~/.cargo/bin
 	$(CARGO) install --path . --locked
