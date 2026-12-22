@@ -22,11 +22,12 @@ impl Palette {
         match (self, level) {
             (_, NiveauDIntensite::None) => style,
             (Self::Colored, NiveauDIntensite::Low) => style.fg(Color::Blue),
-            (Self::Colored, NiveauDIntensite::Medium) => style.fg(Color::White).bg(Color::Blue),
+            (Self::Colored, NiveauDIntensite::Medium) => {
+                style.fg(Color::Blue).add_modifier(Modifier::REVERSED)
+            }
             (Self::Colored, NiveauDIntensite::High) => style
-                .fg(Color::Black)
-                .bg(Color::LightBlue)
-                .add_modifier(Modifier::BOLD),
+                .fg(Color::Magenta)
+                .add_modifier(Modifier::REVERSED | Modifier::BOLD),
             (Self::Monochrome, NiveauDIntensite::Low) => style.add_modifier(Modifier::DIM),
             (Self::Monochrome, NiveauDIntensite::Medium) => style.add_modifier(Modifier::BOLD),
             (Self::Monochrome, NiveauDIntensite::High) => style.add_modifier(Modifier::REVERSED),
@@ -56,5 +57,32 @@ impl Palette {
         } else {
             self.muted()
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Palette;
+    use crate::domain::NiveauDIntensite;
+
+    #[test]
+    fn it_should_leave_the_contrast_to_the_terminal_theme() {
+        let levels = [
+            NiveauDIntensite::Low,
+            NiveauDIntensite::Medium,
+            NiveauDIntensite::High,
+        ];
+
+        for level in levels {
+            assert_eq!(None, Palette::Colored.level(level).bg, "{level:?}");
+        }
+    }
+
+    #[test]
+    fn it_should_tell_filled_levels_apart_by_their_hue() {
+        assert_ne!(
+            Palette::Colored.level(NiveauDIntensite::Medium).fg,
+            Palette::Colored.level(NiveauDIntensite::High).fg,
+        );
     }
 }
