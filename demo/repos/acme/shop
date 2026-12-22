@@ -1,0 +1,30 @@
+12 14 9 13 6 0 3 11 15 8 10 5 7 12 9 4 0 0 6 13 10 8 14 7 5 9
+chore(deps): bump symfony to 8.1
+feat(catalog): filter products by size - SHOP-398
+feat(catalog): remember the last filter - SHOP-398
+test(catalog): cover the size filter - SHOP-398
+fix(checkout): round the VAT per line - SHOP-401
+test(checkout): cover mixed VAT rates - SHOP-401
+refactor(cart): extract the discount rules
+docs: explain the checkout events
+feat(wishlist): save a product for later - SHOP-405
+feat(wishlist): move an item to the cart - SHOP-405
+fix(wishlist): hide discontinued products - SHOP-405
+style: apply the new coding standard
+fix(search): escape the query before highlighting - SHOP-409
+feat(cart): keep the basket after login - SHOP-412
+feat(cart): merge guest and customer baskets - SHOP-412
+test(cart): cover the basket merge - SHOP-412
+fix(cart): keep the highest quantity on merge - SHOP-412
+perf(catalog): preload the product images
+chore(ci): cache the composer directory
+feat(checkout): pay in three instalments - SHOP-420
+feat(checkout): show the payment schedule - SHOP-420
+fix(checkout): refuse instalments under 50 euros - SHOP-420
+test(checkout): cover the payment schedule - SHOP-420
+docs(checkout): document the instalment rules - SHOP-420
+fix(invoice): print the delivery address - SHOP-423
+feat(returns): start a return from the order page - SHOP-431
+feat(returns): print the return label - SHOP-431
+fix(returns): block a second return on the same item - SHOP-431
+test(returns): cover partial returns - SHOP-431

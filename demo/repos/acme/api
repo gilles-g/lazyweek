@@ -1,0 +1,16 @@
+8 7 11 4 9 0 5 8 3 12 6 2 9 4 7 10 0 0 3 5 8 6 2 7 11 4
+feat(orders): expose the delivery slots - API-201
+test(orders): cover the delivery slots - API-201
+fix(auth): expire the refresh tokens - API-204
+chore(deps): update the openapi generator
+refactor(orders): split the order serializer
+feat(webhooks): sign the payloads - API-210
+feat(webhooks): retry with a backoff - API-210
+fix(webhooks): stop retrying on a 410 - API-210
+docs(webhooks): describe the signature - API-210
+perf(orders): paginate with a cursor - API-215
+test(orders): cover the cursor pagination - API-215
+fix(stock): lock the row while reserving - API-219
+feat(returns): accept a return request - SHOP-431
+feat(returns): notify the warehouse - SHOP-431
+fix(returns): validate the return window - SHOP-431

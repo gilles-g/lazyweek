@@ -1,0 +1,6 @@
+0 2 0 3 0 4 0 1 0 0 2 0 0 3 0 1 6 5 0 0 0 2 0 0 1 0
+feat: compare two files by key
+fix: keep the quotes of the source
+docs: add the installation steps
+test: cover the empty files
+feat: print the diff as JSON

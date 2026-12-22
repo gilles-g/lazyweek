@@ -1,0 +1,6 @@
+3 1 0 4 2 0 1 0 5 2 0 3 1 2 0 0 0 0 4 1 2 0 3 1 0 2
+chore(deploy): roll out one node at a time - OPS-52
+fix(backup): alert when a backup is late - OPS-55
+build: pin the base images
+chore(config): raise the worker memory
+docs(runbook): restore a database - OPS-55

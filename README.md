@@ -2,6 +2,8 @@
 
 A contributor's git activity, week by week, in the terminal: a grid of repos × weeks, then the detail of a week down to the commit. It reads your repos and never writes to them.
 
+![Browsing the weeks, following one repo down to its commits, widening the range to 26 weeks](doc/images/demo.gif)
+
 ## Install
 
 You need `git` and [Rust](https://rustup.rs) 1.88 or later.
@@ -15,6 +17,10 @@ make install
 or, without `make`, `cargo install --path . --locked`. The binary goes to `~/.cargo/bin`.
 
 Developed and tested on Linux. macOS has not been tried, Windows is not planned.
+
+## Try it
+
+`make demo` opens lazyweek on a made-up workspace: seven repos, six months of commits up to today. It touches neither your repos nor your configuration.
 
 ## First run
 
@@ -40,13 +46,14 @@ Repos are searched up to three levels below `workspace`. Add the directories to 
 
 ## Usage
 
-The current week is the first column.
+The current week is the first column. Choose a repo in the grid to follow it alone, week after week.
 
 | Key | Effect |
 |---|---|
 | `→` `←` | go back in time, come back towards today |
-| `↑` `↓` | choose a repo |
-| `Enter` | open the repo, then unfold its commits |
+| `↑` `↓` | choose a repo: the detail shows nothing else |
+| `Enter` | go to the detail, then unfold the commits |
+| `Esc` | back to the grid, then to all repos |
 | `+` `-` | more or fewer weeks |
 | `r` | read the repos again |
 | `?` | every key |
@@ -61,5 +68,7 @@ lazyweek | less
 ## Development
 
 `make help` lists the targets. `make snapshots` accepts the new screen snapshots of `tests/snapshots/`, to review in the diff. `make smoke` needs `tmux`.
+
+The animation of this page is recorded from the made-up workspace: `make demo-record` rewrites `doc/images/demo.gif` (needs `vhs`, `ttyd` and `ffmpeg`).
 
 The business rules and the decisions are in [SPECS.md](SPECS.md), in French.

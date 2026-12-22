@@ -4,7 +4,7 @@ SHELL := /bin/bash
 
 CARGO := cargo
 
-.PHONY: help run test test-filter snapshots lint fmt build install smoke clean
+.PHONY: help run test test-filter snapshots lint fmt build install smoke demo demo-record clean
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -38,6 +38,13 @@ install: ## Install lazyweek in ~/.cargo/bin
 smoke: ## Drive the binary in tmux on a throwaway workspace
 	$(CARGO) build -q
 	bash scripts/smoke.sh
+
+demo: ## Try lazyweek on a made-up workspace: ARGS="--weeks 26"
+	demo/bin/make-workspace demo/var
+	LAZYWEEK_CONFIG=demo/var/config.toml $(CARGO) run -q -- $(ARGS)
+
+demo-record: build ## Record the GIF of the README in doc/images (needs vhs, ttyd and ffmpeg)
+	demo/record/record.sh
 
 clean: ## Remove the build artifacts
 	$(CARGO) clean

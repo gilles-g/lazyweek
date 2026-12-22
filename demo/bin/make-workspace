@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Each file of demo/repos is a repo: its commits per week, newest week first, then its subjects, oldest first.
+repos="$(cd "$(dirname "${BASH_SOURCE[0]}")/../repos" && pwd)"
+target="${1:?usage: make-workspace DIRECTORY}"
+mkdir -p "$target"
+target="$(cd "$target" && pwd)"
+
+email=jane@example.com
+day=86400
+opening=$((9 * 60))
+minutes_per_day=$((8 * 60))
+minutes_per_week=$((5 * minutes_per_day))
+
+now=$(date +%s)
+offset=$(date +%z)
+weekday=$(($(date +%u) - 1))
+minute=$((10#$(date +%H) * 60 + 10#$(date +%M)))
+monday=$((now - weekday * day - minute * 60 - 10#$(date +%S)))
+
+worked_today=$((minute - opening))
+worked_today=$((worked_today < 1 ? 1 : worked_today > minutes_per_day ? minutes_per_day : worked_today))
+worked=$((weekday > 4 ? minutes_per_week : weekday * minutes_per_day + worked_today))
+
+commits_of() {
+    local volumes subjects=() line total=0 week volume span rank worked_minute timestamp subject
+    RANDOM=2026
+
+    {
+        read -r -a volumes
+        while IFS= read -r line; do subjects+=("$line"); done
+    } < "$1"
+
+    volumes[0]=$(((volumes[0] * worked + minutes_per_week - 1) / minutes_per_week))
+    for volume in "${volumes[@]}"; do total=$((total + volume)); done
+
+    for ((week = ${#volumes[@]} - 1; week >= 0; week--)); do
+        volume=${volumes[week]}
+        span=$((week == 0 ? worked : minutes_per_week))
+
+        for ((rank = 0; rank < volume; rank++)); do
+            total=$((total - 1))
+            worked_minute=$(((rank * span + RANDOM % span) / volume))
+            timestamp=$((monday - week * 7 * day + worked_minute / minutes_per_day * day))
+            timestamp=$((timestamp + (opening + worked_minute % minutes_per_day) * 60))
+            subject=${subjects[${#subjects[@]} - 1 - total % ${#subjects[@]}]}
+
+            printf 'commit refs/heads/main\n'
+            printf 'committer Jane Doe <%s> %d %s\n' "$email" "$timestamp" "$offset"
+            printf 'data %d\n%s\n' "${#subject}" "$subject"
+        done
+    done
+}
+
+rm -rf "$target/workspace"
+
+while IFS= read -r file; do
+    repo="$target/workspace/${file#"$repos/"}"
+    git init -q -b main "$repo"
+    commits_of "$file" | git -C "$repo" fast-import --quiet
+done < <(find "$repos" -type f | sort)
+
+printf 'workspace = "%s"\ncontributor = "%s"\n' "$target/workspace" "$email" > "$target/config.toml"
